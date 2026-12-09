@@ -14,8 +14,6 @@ woosh:
   # runtime: tokio   # uncomment to test the async main
 ---
 
-# woosh test document
-
 Exercises the happy path: prose, cells, shared scope, output formats.
 Every cell below runs inside one generated `main`.
 

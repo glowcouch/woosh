@@ -4,40 +4,39 @@ We want to pull code blocks from a markdown file and stich them into a rust bina
 
 # How?
 
+We're doing it a bit weirdly - the outputted rust file will generate the jupyter file itself.
+
 ## Running
 
 First we extract the code blocks, then stitch them together and wrap in a `fn main`. Pretty simple.
 
-We'll also inject some macros to output markers
+We'll also inject:
+
+- any async stuff that the user wants (e.g. tokio)
+- a panic hook
+- stuff to capture stdout of a cell
+- stuff to embed markdown/prose
+- stuff to write the document
 
 ## Getting output
 
-Output will be collected via stdout. We'll have to parse this (alongside some markers) and somehow turn this into something useful.
+We'll use the `gag` crate to capture stdout and stderr.
+
+## Writing prose
+
+We'll encode prose to base64 to avoid annoying escaping issues.
 
 ## Per cell output mechanism
 
-Write some kind of marker to stdout that lets us know where cells begin and end.
-This should be a "begin new cell" marker. This should also be outputted to stderr, and we will collect output from stderr and stdout seperately.
+We'll have begin and end macros to start capturing and stop capturing.
 
-We'll use this:
-
-```
-\x1e<<<WOOSH:CELL>>>\x1e
-```
-
-We output a `WOOSH:DONE` at the end so we know that it didn't crash.
+Once we have the output we'll add a code block to the document.
 
 ## Formatting the output
 
-Once we've parsed the file, run the code, and collected per-cell outputs we need to put them somewhere.
+We'll just store a document structure as we go.
 
-`qmd` files seem to support setting code blocks as an output:
-
-```
-{.text .cell-output .cell-output-stdout}
-```
-
-So we can just make a new qmd file from the original.
+We'll use jupyter as the output type.
 
 ## Custom cell output types
 

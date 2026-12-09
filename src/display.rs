@@ -1,0 +1,53 @@
+use crate::{
+    builder::DOCUMENT,
+    doc::{DisplayData, Output, Segment},
+};
+
+fn display(data: DisplayData, mime: &str) {
+    let mut document = DOCUMENT.lock().unwrap_or_else(|e| e.into_inner());
+
+    let Some(Segment::Code(cell)) = document.segments.last_mut() else {
+        panic!("display called without an active code cell");
+    };
+
+    cell.outputs.push(Output::Display {
+        mime: mime.to_string(),
+        data,
+    });
+}
+
+pub fn woosh_text(text: impl Into<String>) {
+    display(DisplayData::Text(text.into()), "text/plain");
+}
+
+pub fn woosh_markdown(markdown: impl Into<String>) {
+    display(DisplayData::Text(markdown.into()), "text/markdown");
+}
+
+pub fn woosh_html(html: impl Into<String>) {
+    display(DisplayData::Text(html.into()), "text/html");
+}
+
+pub fn woosh_svg(svg: impl Into<String>) {
+    display(DisplayData::Text(svg.into()), "image/svg+xml");
+}
+
+pub fn woosh_json(json: impl Into<String>) {
+    display(DisplayData::Text(json.into()), "application/json");
+}
+
+pub fn woosh_png(bytes: Vec<u8>) {
+    display(DisplayData::Binary(bytes), "image/png");
+}
+
+pub fn woosh_jpeg(bytes: Vec<u8>) {
+    display(DisplayData::Binary(bytes), "image/jpeg");
+}
+
+pub fn woosh_gif(bytes: Vec<u8>) {
+    display(DisplayData::Binary(bytes), "image/gif");
+}
+
+pub fn woosh_pdf(bytes: Vec<u8>) {
+    display(DisplayData::Binary(bytes), "application/pdf");
+}

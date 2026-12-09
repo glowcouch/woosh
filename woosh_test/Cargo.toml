@@ -3,8 +3,9 @@ name = "woosh_test"
 version = "0.1.0"
 edition = "2024"
 
-[build-dependencies]
-woosh = {path = "../"}
-
 [dependencies]
 woosh = {path = "../"}
+
+[build-dependencies]
+woosh = {path = "../", features = [ "build" ]}
+

@@ -1,5 +1,5 @@
 use std::fs::{read_to_string, write};
-use woosh::stitching::generate_rust_code;
+use woosh::generate_rust_code;
 
 fn main() {
     let input = read_to_string("src/main.qmd").unwrap();

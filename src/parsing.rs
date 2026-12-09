@@ -1,7 +1,5 @@
 use pulldown_cmark::{CodeBlockKind, Event, MetadataBlockKind, Options, Parser, Tag, TagEnd};
 
-const OPTIONS: Options = Options::ENABLE_YAML_STYLE_METADATA_BLOCKS;
-
 #[derive(serde::Deserialize, Default)]
 pub struct Meta {
     pub woosh: Option<WooshConfig>,
@@ -33,7 +31,7 @@ pub fn front_matter(md: &str) -> Option<String> {
     let mut buf = String::new();
     let mut in_block = false;
 
-    for event in Parser::new_ext(md, OPTIONS) {
+    for event in Parser::new_ext(md, Options::ENABLE_YAML_STYLE_METADATA_BLOCKS) {
         match event {
             Event::Start(Tag::MetadataBlock(MetadataBlockKind::YamlStyle)) => in_block = true,
             Event::Text(t) if in_block => buf.push_str(&t),
@@ -60,7 +58,7 @@ pub fn segments(md: &str) -> Vec<Segment> {
     let mut last_end = 0; // end of the previous rust block (or start of file)
     let mut current: Option<(String, usize)> = None; // (code so far, block start)
 
-    for (event, range) in Parser::new_ext(md, OPTIONS).into_offset_iter() {
+    for (event, range) in Parser::new(md).into_offset_iter() {
         match event {
             Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info)))
                 if info.split_whitespace().next() == Some("rust") =>
@@ -91,14 +89,6 @@ pub fn segments(md: &str) -> Vec<Segment> {
         out.push(Segment::Markdown(tail.to_string()));
     }
     out
-}
-
-/// Just the code of each rust segment, in order.
-pub fn rust_code(segments: &[Segment]) -> impl Iterator<Item = &str> {
-    segments.iter().filter_map(|s| match s {
-        Segment::Rust(code) => Some(code.as_str()),
-        Segment::Markdown(_) => None,
-    })
 }
 
 #[cfg(test)]

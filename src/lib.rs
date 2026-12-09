@@ -1,5 +1,25 @@
-pub mod markers;
-pub mod parsing;
-pub mod stitching;
+#[cfg(feature = "core")]
+mod builder;
+#[cfg(feature = "core")]
+mod capture;
+#[cfg(feature = "core")]
+mod display;
+#[cfg(feature = "core")]
+mod doc;
+#[cfg(feature = "build")]
+mod parsing;
+#[cfg(feature = "build")]
+mod stitching;
 
-pub use markers::*;
+#[doc(hidden)]
+#[cfg(feature = "core")]
+pub mod __internal {
+    pub use crate::builder::{end_cell, prose, start_cell};
+    pub use crate::doc::finish;
+}
+
+#[cfg(feature = "core")]
+pub use crate::display::*;
+
+#[cfg(feature = "build")]
+pub use stitching::generate_rust_code;
