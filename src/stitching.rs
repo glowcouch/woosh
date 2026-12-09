@@ -79,7 +79,7 @@ pub fn generate_main<'a>(
 
     // The header shares line 1 with the first segment, so it can't contain a newline.
     out.push(&main_header(cfg));
-    out.push(" { ");
+    out.push(" { let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| { ");
 
     for seg in segs {
         match seg {
@@ -109,7 +109,18 @@ pub fn generate_main<'a>(
     }
 
     // Past the end of the source, so nothing here can shift a line.
-    out.push("\nwoosh::__internal::finish();\nOk(())\n}\n");
+    // terminate the last cell if there was an error
+    out.push(
+        "Ok(())
+}));
+if result.is_err() {
+    woosh::__internal::end_cell();
+}
+woosh::__internal::finish();
+result.unwrap()
+}
+",
+    );
     out.text
 }
 
