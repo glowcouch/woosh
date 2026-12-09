@@ -1,16 +1,16 @@
-# The goal
+# Woosh
 
-We want to pull code blocks from a markdown file and stich them into a rust binary file. Other tools do this, but we also want to get output back from the rust file and put it after the code blocks in the markdown file. Basically jupyter but without repl.
+I made this because I really wanted to use rust in a jupyter notebook, but evcxr didn't quite work for me.
 
-# How?
+This tool parses markdown files, extracts code blocks, and stiches them together into a rust binary. This generated binary can then be run to produce a jupyter notebook file. This has the benefit of not trying to handle rust's crate structure for you - you decide where the generated file goes and what deps it has.
 
-We're doing it a bit weirdly - the outputted rust file will generate the jupyter file itself.
+## How?
 
-## Running
+### Building the rust file
 
 First we extract the code blocks, then stitch them together and wrap in a `fn main`. Pretty simple.
 
-We'll also inject:
+We also inject:
 
 - any async stuff that the user wants (e.g. tokio)
 - a panic hook
@@ -18,36 +18,14 @@ We'll also inject:
 - stuff to embed markdown/prose
 - stuff to write the document
 
-## Getting output
+We encode markdown and code to base64 before passing into injected code to avoid annoying escaping issues.
 
-We'll use the `gag` crate to capture stdout and stderr.
+### Running the rust file
 
-## Writing prose
+We store a running document in a global static and have various functions that append to it (most of which are called by the injected code).
 
-We'll encode prose to base64 to avoid annoying escaping issues.
+We use the `gag` crate to capture stdout and stderr; there are `start_cell` and `end_cell` functions that wrap the code in a cell and capture the output.
 
-## Per cell output mechanism
+We have a set of functions that "display" by appending to the current document. Unfortunately, this means that anything you manually display is out of order from stdout.
 
-We'll have begin and end macros to start capturing and stop capturing.
-
-Once we have the output we'll add a code block to the document.
-
-## Formatting the output
-
-We'll just store a document structure as we go.
-
-We'll use jupyter as the output type.
-
-## Custom cell output types
-
-We can have a function that you can call from your code that wraps the output in some markers that say to format it differently.
-
-Something like this marker:
-
-```
-\x1e<<<WOOSH:FORMAT:text/html>>>\x1e
-<your html here />
-\x1e<<<WOOSH:FORMAT:text/plain>>>\x1e
-```
-
-It would default to `text/plain` at the beginning of a cell.
+At the end of the program we write the document to stdout.
