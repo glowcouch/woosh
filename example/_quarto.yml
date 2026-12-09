@@ -1,0 +1,8 @@
+project:
+  type: book
+  pre-render: ./woosh.sh
+
+book:
+  chapters:
+    - index.qmd
+    - src/main.ipynb

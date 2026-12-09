@@ -30,6 +30,8 @@
           nativeBuildInputs = with pkgs; [
             rust-toolchain
             pkg-config
+
+            quarto
           ];
           buildInputs = with pkgs; [
             openssl

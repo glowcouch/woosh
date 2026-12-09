@@ -1,0 +1,5 @@
+/target
+
+/.quarto/
+**/*.quarto_ipynb
+/_book

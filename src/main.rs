@@ -30,17 +30,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let generated = woosh::generate_rust_code(&source)?;
 
-    let output = args.output.unwrap_or_else(|| {
-        let filename = args
-            .input
-            .file_name()
-            .expect("invalid input filename")
-            .to_string_lossy();
-
-        args.input
-            .with_file_name(format!("_{}", filename))
-            .with_extension("rs")
-    });
+    let output = args
+        .output
+        .unwrap_or_else(|| args.input.with_extension("rs"));
 
     std::fs::write(&output, generated)?;
 
