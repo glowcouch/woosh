@@ -43,19 +43,59 @@ fn split_lines(text: &str) -> Vec<String> {
 
 impl Document {
     pub fn to_ipynb(&self) -> Result<String, serde_json::Error> {
-        let mut cells = Vec::new();
+        /// Split a leading `---` ... `---` YAML block off the start of `text`.
+        /// Returns (front matter including both fences, the rest).
+        fn split_front_matter(text: &str) -> Option<(&str, &str)> {
+            let rest = text.strip_prefix("---\n")?;
+            let mut offset = 0;
+            for line in rest.split_inclusive('\n') {
+                offset += line.len();
+                if line.trim_end() == "---" {
+                    let end = "---\n".len() + offset;
+                    return Some((&text[..end], &text[end..]));
+                }
+            }
+            None
+        }
 
-        for segment in &self.segments {
-            let cell = match segment {
+        let mut cells: Vec<Value> = Vec::new();
+        let mut execution_count = 0;
+
+        for (i, segment) in self.segments.iter().enumerate() {
+            match segment {
                 Segment::Prose(source) => {
-                    json!({
-                        "cell_type": "markdown",
-                        "metadata": {},
-                        "source": split_lines(source),
-                    })
+                    let mut body = source.as_str();
+
+                    // Quarto reads front matter from a raw cell at the top.
+                    if i == 0 {
+                        if let Some((front, rest)) = split_front_matter(body) {
+                            let id = format!("cell-{}", cells.len() + 1);
+                            cells.push(json!({
+                                "cell_type": "raw",
+                                "id": id,
+                                "metadata": {},
+                                "source": split_lines(front.trim_end()),
+                            }));
+                            body = rest;
+                        }
+                    }
+
+                    // Drop the stray blank lines left by slicing around code blocks.
+                    let body = body.trim_start_matches('\n').trim_end();
+                    if !body.is_empty() {
+                        let id = format!("cell-{}", cells.len() + 1);
+                        cells.push(json!({
+                            "cell_type": "markdown",
+                            "id": id,
+                            "metadata": {},
+                            "source": split_lines(body),
+                        }));
+                    }
                 }
 
                 Segment::Code(code) => {
+                    execution_count += 1;
+
                     let outputs: Vec<Value> = code
                         .outputs
                         .iter()
@@ -74,42 +114,74 @@ impl Document {
                             }
 
                             Output::Display { mime, data } => {
-                                let data = match data {
+                                let mut bundle = serde_json::Map::new();
+
+                                match data {
                                     DisplayData::Text(text) => {
-                                        json!(split_lines(text))
+                                        // nbformat stores JSON MIME types as objects, not strings.
+                                        let value = if mime == "application/json"
+                                            || mime.ends_with("+json")
+                                        {
+                                            serde_json::from_str::<Value>(text)
+                                                .unwrap_or_else(|_| json!(split_lines(text)))
+                                        } else {
+                                            json!(split_lines(text))
+                                        };
+                                        bundle.insert(mime.clone(), value);
+
+                                        if mime != "text/plain" {
+                                            bundle.insert(
+                                                "text/plain".into(),
+                                                json!(split_lines(text)),
+                                            );
+                                        }
                                     }
                                     DisplayData::Binary(bytes) => {
-                                        json!(STANDARD.encode(bytes))
+                                        bundle.insert(mime.clone(), json!(STANDARD.encode(bytes)));
+                                        bundle.insert(
+                                            "text/plain".into(),
+                                            json!([format!("<{mime}, {} bytes>", bytes.len())]),
+                                        );
                                     }
-                                };
+                                }
 
                                 json!({
                                     "output_type": "display_data",
-                                    "data": {
-                                        mime: data
-                                    },
+                                    "data": bundle,
                                     "metadata": {},
                                 })
                             }
                         })
                         .collect();
 
-                    json!({
+                    let id = format!("cell-{}", cells.len() + 1);
+                    cells.push(json!({
                         "cell_type": "code",
-                        "execution_count": 1,
+                        "id": id,
+                        "execution_count": execution_count,
                         "metadata": {},
-                        "source": split_lines(&code.source),
+                        // Jupyter convention: no trailing newline on the last line.
+                        "source": split_lines(code.source.trim_end_matches('\n')),
                         "outputs": outputs,
-                    })
+                    }));
                 }
-            };
-
-            cells.push(cell);
+            }
         }
 
         let notebook = json!({
             "cells": cells,
-            "metadata": {},
+            "metadata": {
+                "kernelspec": {
+                    "display_name": "Rust",
+                    "language": "rust",
+                    "name": "rust",
+                },
+                "language_info": {
+                    "name": "rust",
+                    "file_extension": ".rs",
+                    "mimetype": "text/rust",
+                },
+            },
             "nbformat": 4,
             "nbformat_minor": 5,
         });
