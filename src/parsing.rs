@@ -47,13 +47,22 @@ pub fn front_matter(md: &str) -> Option<String> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Segment {
-    /// Everything between rust blocks, verbatim from the source.
-    Markdown(String),
-    /// The contents of a ```rust block.
-    Rust(String),
+    /// `line` is the 1-based source line where the region starts
+    /// (for Rust, the opening fence line).
+    Markdown {
+        text: String,
+        line: usize,
+    },
+    Rust {
+        code: String,
+        line: usize,
+    },
 }
 
 pub fn segments(md: &str) -> Vec<Segment> {
+    // 1-based source line of a byte offset.
+    let line_at = |offset: usize| md[..offset].bytes().filter(|&b| b == b'\n').count() + 1;
+
     let mut out = Vec::new();
     let mut last_end = 0; // end of the previous rust block (or start of file)
     let mut current: Option<(String, usize)> = None; // (code so far, block start)
@@ -74,9 +83,15 @@ pub fn segments(md: &str) -> Vec<Segment> {
                 if let Some((code, start)) = current.take() {
                     let prose = &md[last_end..start];
                     if !prose.trim().is_empty() {
-                        out.push(Segment::Markdown(prose.to_string()));
+                        out.push(Segment::Markdown {
+                            text: prose.to_string(),
+                            line: line_at(last_end),
+                        });
                     }
-                    out.push(Segment::Rust(code));
+                    out.push(Segment::Rust {
+                        code,
+                        line: line_at(start),
+                    });
                     last_end = range.end;
                 }
             }
@@ -86,7 +101,10 @@ pub fn segments(md: &str) -> Vec<Segment> {
 
     let tail = &md[last_end..];
     if !tail.trim().is_empty() {
-        out.push(Segment::Markdown(tail.to_string()));
+        out.push(Segment::Markdown {
+            text: tail.to_string(),
+            line: line_at(last_end),
+        });
     }
     out
 }
@@ -96,13 +114,14 @@ mod tests {
     use super::*;
 
     /// Normalise segments so tests don't depend on exact blank-line handling
-    /// at the block boundaries.
+    /// at the block boundaries. Line numbers are dropped here, so the tests
+    /// that check them need their own assertions.
     fn simplify(md: &str) -> Vec<(&'static str, String)> {
         segments(md)
             .into_iter()
             .map(|s| match s {
-                Segment::Markdown(m) => ("md", m.trim().to_string()),
-                Segment::Rust(c) => ("rust", c),
+                Segment::Markdown { text, .. } => ("md", text.trim().to_string()),
+                Segment::Rust { code, .. } => ("rust", code),
             })
             .collect()
     }
