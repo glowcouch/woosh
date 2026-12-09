@@ -1,0 +1,7 @@
+default_job = "notebook"
+
+[jobs.notebook]
+command = ["sh", "-c", "cargo run -q --manifest-path ../Cargo.toml --features cli -- -o src/main.rs -- src/_main.qmd >/dev/null  && cargo check --message-format json-diagnostic-rendered-ansi"]
+watch = ["src/_main.qmd"]
+analyzer = "cargo_json"
+need_stdout = true

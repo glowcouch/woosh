@@ -32,6 +32,7 @@
             pkg-config
 
             quarto
+            bacon
           ];
           buildInputs = with pkgs; [
             openssl
