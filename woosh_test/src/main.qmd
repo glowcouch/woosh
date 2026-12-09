@@ -1,0 +1,146 @@
+---
+title: "woosh test document"
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .md
+      format_name: markdown
+  kernelspec:
+    display_name: Rust
+    language: rust
+    name: rust
+woosh:
+  error_type: "Box<dyn std::error::Error>"
+  # runtime: tokio   # uncomment to test the async main
+---
+
+# woosh test document
+
+Exercises the happy path: prose, cells, shared scope, output formats.
+Every cell below runs inside one generated `main`.
+
+## Plain stdout and shared variables
+
+```rust
+let x = 21;
+println!("x = {x}");
+```
+
+The next cell reuses `x` from the one above, because all cells share a scope.
+It also prints without a trailing newline, which must not swallow the marker
+that follows.
+
+```rust
+let doubled = x * 2;
+print!("doubled = {doubled}");
+```
+
+## Items and statements mixed together
+
+```rust
+use std::fmt;
+
+struct Point { x: f64, y: f64 }
+
+impl fmt::Display for Point {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "({:.1}, {:.1})", self.x, self.y)
+    }
+}
+
+fn norm(p: &Point) -> f64 { p.x.hypot(p.y) }
+
+let p = Point { x: 3.0, y: 4.0 };
+println!("{p} has norm {}", norm(&p));
+```
+
+## Stderr
+
+This cell writes to both streams, so each should land under the right label.
+
+```rust
+println!("to stdout");
+eprintln!("to stderr");
+```
+
+## Error propagation with `?`
+
+```rust
+let n: i32 = "42".parse()?;
+println!("parsed {n}");
+```
+
+## A cell with no output
+
+This one should produce no output block at all.
+
+```rust
+let _quiet = 1 + 1;
+```
+
+## Rich output formats
+
+Markdown, pasted into the page (table needs blank lines around it):
+
+```rust
+use woosh::woosh_markdown;
+
+woosh_markdown("\n| n | n squared |\n|---|---|\n| 2 | 4 |\n| 3 | 9 |\n\n");
+```
+
+HTML, as a raw block:
+
+```rust
+use woosh::woosh_html;
+
+woosh_html(r#"<div style="padding:8px;border:1px solid #888">raw <b>HTML</b></div>"#);
+```
+
+SVG:
+
+```rust
+use woosh::woosh_svg;
+
+woosh_svg(r##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
+  <circle cx="40" cy="40" r="30" fill="#4a90d9"/>
+</svg>"##);
+```
+
+Text output followed by a format block in the same cell:
+
+```rust
+println!("before the html");
+woosh::woosh_html("<i>inside</i>");
+println!("after the html");
+```
+
+## Fence edge cases
+
+A non-Rust block must stay in the prose and never be executed:
+
+```python
+print("this is not run")
+```
+
+A longer fence containing a shorter one. The cell prints triple backticks, so
+the woven output fence has to be longer than three or it will break the page:
+
+````rust
+println!("```");
+println!("not a real fence");
+println!("```");
+````
+
+Unicode survives the round trip:
+
+```rust
+println!("héllo wörld, 東京, 🦀");
+```
+
+## Last cell
+
+If the run finished, the `DONE` marker arrived after this one.
+
+```rust
+println!("done");
+```
