@@ -25,6 +25,7 @@
         };
       in
       {
+        packages.default = pkgs.callPackage ./nix/package.nix { };
         devShells.default = pkgs.mkShell {
           nativeBuildInputs = with pkgs; [
             rust-toolchain
