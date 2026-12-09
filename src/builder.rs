@@ -64,3 +64,10 @@ pub fn end_cell() {
         });
     }
 }
+
+/// Interrupts stdin/stderr catpture (e.g. for a different type of display)
+pub fn interrupt_cell() {
+    end_cell();
+
+    begin_capture().expect("failed to start capturing stdout/stderr");
+}

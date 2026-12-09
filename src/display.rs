@@ -1,9 +1,11 @@
 use crate::{
-    builder::DOCUMENT,
+    builder::{DOCUMENT, interrupt_cell},
     doc::{DisplayData, Output, Segment},
 };
 
 fn display(data: DisplayData, mime: &str) {
+    interrupt_cell();
+
     let mut document = DOCUMENT.lock().unwrap_or_else(|e| e.into_inner());
 
     let Some(Segment::Code(cell)) = document.segments.last_mut() else {
