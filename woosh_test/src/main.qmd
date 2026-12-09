@@ -11,7 +11,7 @@ jupyter:
     name: rust
 woosh:
   error_type: "Box<dyn std::error::Error>"
-  # runtime: tokio   # uncomment to test the async main
+  runtime: Tokio
 ---
 
 Exercises the happy path: prose, cells, shared scope, output formats.
