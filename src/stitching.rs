@@ -19,26 +19,6 @@ pub fn main_header(cfg: Option<&WooshConfig>) -> String {
     format!("{attr}pub {asyncness}fn main() -> Result<(), {error_type}>")
 }
 
-pub fn generate_prose(md: &str) -> String {
-    let source = STANDARD.encode(md);
-    format!(
-        r#"
-woosh::__internal::prose("{source}");
-"#
-    )
-}
-
-pub fn generate_cell(code: &str) -> String {
-    let source = STANDARD.encode(code);
-    format!(
-        r#"
-woosh::__internal::start_cell("{source}");
-{code}
-woosh::__internal::end_cell();
-"#
-    )
-}
-
 /// Tracks which source line the next byte of output lands on.
 struct Out {
     text: String,
@@ -71,15 +51,36 @@ impl Out {
     }
 }
 
+fn error_type(cfg: Option<&WooshConfig>) -> &str {
+    cfg.and_then(|c| c.error_type.as_deref())
+        .unwrap_or(DEFAULT_ERROR_TYPE)
+}
+
 pub fn generate_main<'a>(
     segs: impl IntoIterator<Item = &'a Segment>,
     cfg: Option<&WooshConfig>,
 ) -> String {
-    let mut out = Out::new();
+    let is_async = matches!(cfg.and_then(|c| c.runtime.as_ref()), Some(Runtime::Tokio));
+    let err = error_type(cfg);
 
-    // The header shares line 1 with the first segment, so it can't contain a newline.
+    // Everything in `open` stays on line 1, with the header.
+    let (open, close) = if is_async {
+        (
+            "let result = woosh::__internal::futures_util::FutureExt::catch_unwind(\
+             std::panic::AssertUnwindSafe(async { ",
+            format!("Ok::<(), {err}>(())\n}})).await;\n"),
+        )
+    } else {
+        (
+            "let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| { ",
+            format!("Ok::<(), {err}>(())\n}}));\n"),
+        )
+    };
+
+    let mut out = Out::new();
     out.push(&main_header(cfg));
-    out.push(" { let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| { ");
+    out.push(" { ");
+    out.push(open);
 
     for seg in segs {
         match seg {
@@ -109,15 +110,12 @@ pub fn generate_main<'a>(
     }
 
     // Past the end of the source, so nothing here can shift a line.
-    // terminate the last cell if there was an error
+    out.push(&close);
     out.push(
-        "Ok(())
-}));
-woosh::__internal::end_cell();
-woosh::__internal::finish();
-result.unwrap()
-}
-",
+        "woosh::__internal::end_cell();\n\
+         woosh::__internal::finish();\n\
+         result.unwrap_or_else(|_| std::process::exit(101))\n\
+         }\n",
     );
     out.text
 }

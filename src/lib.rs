@@ -16,6 +16,7 @@ mod stitching;
 pub mod __internal {
     pub use crate::builder::{end_cell, prose, start_cell};
     pub use crate::doc::finish;
+    pub use futures_util;
 }
 
 #[cfg(feature = "core")]
