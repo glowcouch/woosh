@@ -113,9 +113,7 @@ pub fn generate_main<'a>(
     out.push(
         "Ok(())
 }));
-if result.is_err() {
-    woosh::__internal::end_cell();
-}
+woosh::__internal::end_cell();
 woosh::__internal::finish();
 result.unwrap()
 }
