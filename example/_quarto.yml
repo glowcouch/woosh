@@ -3,6 +3,7 @@ project:
   pre-render: ./woosh.sh
 
 book:
+  title: "Woosh Example"
   chapters:
     - index.qmd
     - src/main.ipynb

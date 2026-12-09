@@ -1,1 +1,1 @@
-# Woosh Example
+See @sec-test-doc for an example of woosh in action.

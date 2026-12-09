@@ -1,5 +1,4 @@
 ---
-title: "woosh test document"
 jupyter:
   jupytext:
     text_representation:
@@ -12,7 +11,11 @@ jupyter:
 woosh:
   error_type: "Box<dyn std::error::Error>"
   runtime: Tokio
+execute:
+  enabled: false
 ---
+
+# Woosh Test Document {#sec-test-doc}
 
 Exercises the happy path: prose, cells, shared scope, output formats.
 Every cell below runs inside one generated `main`.
