@@ -67,17 +67,17 @@ impl Document {
                     let mut body = source.as_str();
 
                     // Quarto reads front matter from a raw cell at the top.
-                    if i == 0 {
-                        if let Some((front, rest)) = split_front_matter(body) {
-                            let id = format!("cell-{}", cells.len() + 1);
-                            cells.push(json!({
-                                "cell_type": "raw",
-                                "id": id,
-                                "metadata": {},
-                                "source": split_lines(front.trim_end()),
-                            }));
-                            body = rest;
-                        }
+                    if i == 0
+                        && let Some((front, rest)) = split_front_matter(body)
+                    {
+                        let id = format!("cell-{}", cells.len() + 1);
+                        cells.push(json!({
+                            "cell_type": "raw",
+                            "id": id,
+                            "metadata": {},
+                            "source": split_lines(front.trim_end()),
+                        }));
+                        body = rest;
                     }
 
                     // Drop the stray blank lines left by slicing around code blocks.
