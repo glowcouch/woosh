@@ -107,6 +107,14 @@ woosh_svg(r##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
 </svg>"##);
 ````
 
+Image:
+
+````rust
+use woosh::woosh_image;
+
+woosh_image(image::load_from_memory(include_bytes!("../cat.webp")).unwrap());
+````
+
 Text output followed by a format block in the same cell:
 
 ````rust

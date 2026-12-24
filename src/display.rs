@@ -1,3 +1,9 @@
+#[cfg(feature = "core-image")]
+use std::io::Cursor;
+
+#[cfg(feature = "core-image")]
+use image::{DynamicImage, ImageFormat::Png};
+
 use crate::{
     builder::{DOCUMENT, interrupt_cell},
     doc::{DisplayData, Output, Segment},
@@ -52,4 +58,11 @@ pub fn woosh_gif(bytes: Vec<u8>) {
 
 pub fn woosh_pdf(bytes: Vec<u8>) {
     display(DisplayData::Binary(bytes), "application/pdf");
+}
+
+#[cfg(feature = "core-image")]
+pub fn woosh_image(image: DynamicImage) {
+    let mut bytes = Vec::new();
+    image.write_to(Cursor::new(&mut bytes), Png).unwrap();
+    woosh_png(bytes);
 }

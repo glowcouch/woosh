@@ -14,9 +14,20 @@ serde_json = { version = "1.0.157", optional = true }
 clap = { version = "4", features = ["derive"], optional = true }
 futures-util = { version = "0.3.34", optional = true }
 
+image = { version = "0.25.10", optional = true, default-features = false, features = [
+  "png",
+] }
+
 [features]
-default = ["core"]
-core = ["dep:base64", "dep:gag", "dep:once_cell", "dep:serde_json", "dep:futures-util"]
+default = ["core", "core-image"]
+core = [
+  "dep:base64",
+  "dep:gag",
+  "dep:once_cell",
+  "dep:serde_json",
+  "dep:futures-util",
+]
+core-image = ["dep:image"]
 build = ["dep:serde", "dep:pulldown-cmark", "dep:yaml_serde", "dep:base64"]
 cli = ["build", "dep:clap"]
 
