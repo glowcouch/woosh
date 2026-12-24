@@ -7,3 +7,4 @@ edition = "2024"
 woosh = { path = "../" }
 tokio = { version = "1.54.1", features = ["full"] }
 image = "0.25.10"
+anyhow = "1.0.105"

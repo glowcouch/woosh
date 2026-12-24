@@ -6,17 +6,13 @@ const DEFAULT_ERROR_TYPE: &str = "Box<dyn std::error::Error>";
 
 pub fn main_header(cfg: Option<&WooshConfig>) -> String {
     let runtime = cfg.as_ref().and_then(|c| c.runtime.as_ref());
-    let error_type = cfg
-        .as_ref()
-        .and_then(|c| c.error_type.as_deref())
-        .unwrap_or(DEFAULT_ERROR_TYPE);
 
     let (attr, asyncness) = match runtime {
         None => ("", ""),
         Some(Runtime::Tokio) => ("#[tokio::main] ", "async "),
     };
 
-    format!("{attr}pub {asyncness}fn main() -> Result<(), {error_type}>")
+    format!("{attr}pub {asyncness}fn main()")
 }
 
 /// Tracks which source line the next byte of output lands on.
@@ -112,9 +108,9 @@ pub fn generate_main<'a>(
     // Past the end of the source, so nothing here can shift a line.
     out.push(&close);
     out.push(
-        "woosh::__internal::end_cell();\n\
+        "woosh::__internal::handle_errors(result);\n\
+         woosh::__internal::end_cell();\n\
          woosh::__internal::finish();\n\
-         result.unwrap_or_else(|_| std::process::exit(101))\n\
          }\n",
     );
     out.text

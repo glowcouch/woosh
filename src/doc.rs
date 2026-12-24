@@ -24,8 +24,19 @@ pub enum DisplayData {
 }
 
 pub enum Output {
-    Stream { name: StreamName, text: String },
-    Display { mime: String, data: DisplayData },
+    Stream {
+        name: StreamName,
+        text: String,
+    },
+    Display {
+        mime: String,
+        data: DisplayData,
+    },
+    Error {
+        ename: String,
+        evalue: String,
+        traceback: Vec<String>,
+    },
 }
 
 pub enum StreamName {
@@ -151,6 +162,16 @@ impl Document {
                                     "metadata": {},
                                 })
                             }
+                            Output::Error {
+                                ename,
+                                evalue,
+                                traceback,
+                            } => json!({
+                                "output_type": "error",
+                                "ename": ename,
+                                "evalue": evalue,
+                                "traceback": traceback,
+                            }),
                         })
                         .collect();
 

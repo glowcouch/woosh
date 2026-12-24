@@ -6,6 +6,8 @@ mod capture;
 mod display;
 #[cfg(feature = "core")]
 mod doc;
+#[cfg(feature = "core")]
+mod error;
 #[cfg(feature = "build")]
 mod parsing;
 #[cfg(feature = "build")]
@@ -16,6 +18,7 @@ mod stitching;
 pub mod __internal {
     pub use crate::builder::{end_cell, prose, start_cell};
     pub use crate::doc::finish;
+    pub use crate::error::handle_errors;
     pub use futures_util;
 }
 

@@ -258,8 +258,14 @@ let slow = timeout(Duration::from_millis(10), sleep(Duration::from_secs(5))).awa
 println!("slow timed out: {}", slow.is_err());
 ````
 
-## Last cell
+## Returning an error
 
-````rust
-println!("done");
-````
+This cell fails with `?`. The text printed before it should appear first, then
+a single error output, and nothing after it should run.
+
+```rust
+use anyhow::Context;
+
+let n: i32 = "not a number".parse().context("yay, it works!")?;
+println!("unreachable: {n}");
+```

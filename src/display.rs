@@ -9,16 +9,29 @@ use crate::{
     doc::{DisplayData, Output, Segment},
 };
 
-fn display(data: DisplayData, mime: &str) {
+fn push_output(output: Output) {
     interrupt_cell();
 
     let mut document = DOCUMENT.lock().unwrap_or_else(|e| e.into_inner());
 
     let Some(Segment::Code(cell)) = document.segments.last_mut() else {
-        panic!("display called without an active code cell");
+        panic!("output pushed without an active code cell");
     };
 
-    cell.outputs.push(Output::Display {
+    cell.outputs.push(output);
+}
+
+pub fn woosh_error(ename: impl Into<String>, evalue: impl Into<String>) {
+    let (ename, evalue) = (ename.into(), evalue.into());
+    push_output(Output::Error {
+        traceback: vec![],
+        ename,
+        evalue,
+    });
+}
+
+fn display(data: DisplayData, mime: &str) {
+    push_output(Output::Display {
         mime: mime.to_string(),
         data,
     });
