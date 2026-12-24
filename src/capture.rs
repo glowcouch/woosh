@@ -32,23 +32,23 @@ pub fn begin_capture() -> std::io::Result<()> {
 }
 
 /// Stop capturing, restore the real streams, and return (stdout, stderr).
-pub fn end_capture() -> std::io::Result<(String, String)> {
-    let cap = ACTIVE
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .take()
-        .ok_or_else(|| std::io::Error::other("end_capture without begin_capture"))?;
+///
+/// Returns None if there is no capture to stop
+pub fn end_capture() -> std::io::Result<Option<(String, String)>> {
+    if let Some(cap) = ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        // Push any buffered output into the capture before reading it back.
+        let _ = std::io::stdout().flush();
+        let _ = std::io::stderr().flush();
 
-    // Push any buffered output into the capture before reading it back.
-    let _ = std::io::stdout().flush();
-    let _ = std::io::stderr().flush();
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        cap.out.into_inner().read_to_end(&mut out)?;
+        cap.err.into_inner().read_to_end(&mut err)?;
 
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    cap.out.into_inner().read_to_end(&mut out)?;
-    cap.err.into_inner().read_to_end(&mut err)?;
-
-    Ok((
-        String::from_utf8_lossy(&out).into_owned(),
-        String::from_utf8_lossy(&err).into_owned(),
-    ))
+        Ok(Some((
+            String::from_utf8_lossy(&out).into_owned(),
+            String::from_utf8_lossy(&err).into_owned(),
+        )))
+    } else {
+        Ok(None)
+    }
 }

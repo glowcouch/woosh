@@ -41,27 +41,30 @@ pub fn start_cell(base64_source: &str) {
     begin_capture().expect("failed to start capturing stdout/stderr");
 }
 
+/// Transfers captured output into the current cell.
+///
+/// Does nothing if there isn't any output being captured.
 pub fn end_cell() {
-    let (stdout, stderr) = end_capture().expect("failed to stop capturing stdout/stderr");
+    if let Some((stdout, stderr)) = end_capture().expect("failed to stop capturing stdout/stderr") {
+        let mut document = DOCUMENT.lock().unwrap_or_else(|e| e.into_inner());
 
-    let mut document = DOCUMENT.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(Segment::Code(cell)) = document.segments.last_mut() else {
+            panic!("end_cell called without a matching start_cell");
+        };
 
-    let Some(Segment::Code(cell)) = document.segments.last_mut() else {
-        panic!("end_cell called without a matching start_cell");
-    };
+        if !stdout.is_empty() {
+            cell.outputs.push(Output::Stream {
+                name: StreamName::Stdout,
+                text: stdout,
+            });
+        }
 
-    if !stdout.is_empty() {
-        cell.outputs.push(Output::Stream {
-            name: StreamName::Stdout,
-            text: stdout,
-        });
-    }
-
-    if !stderr.is_empty() {
-        cell.outputs.push(Output::Stream {
-            name: StreamName::Stderr,
-            text: stderr,
-        });
+        if !stderr.is_empty() {
+            cell.outputs.push(Output::Stream {
+                name: StreamName::Stderr,
+                text: stderr,
+            });
+        }
     }
 }
 
